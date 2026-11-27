@@ -9,7 +9,7 @@ AI/ML / 传统ML · 市政占道工单逾期预测与许可复核排班
 | 模块 | 业务职责 | 计算规则 | 核心位置 | 独立测试 |
 |---|---|---|---|---|
 | M1 | 许可流转 | 标准道路名去重、锁定可见修订与材料清单，隔离撤回和同版冲突 | `src/permitdesk/permit_intake/inbox.py` `src/permitdesk/permit_intake/contracts.py` `src/permitdesk/permit_intake/service.py` | `tests/test_permit_intake.py` |
-| M2 | 日历折算 | 按半开班表剔除节假日及材料补正暂停，换算实际审理分钟和截止时刻 | `src/permitdesk/calendar_intervals/business_time.py` `src/permitdesk/calendar_intervals/contracts.py` `src/permitdesk/calendar_intervals/service.py` | `tests/test_calendar_intervals.py` |
+| M2 | 日历折算 | 按半开班表剔除节假日，逐张裁决补正送达证据后扣除材料补正暂停，换算实际审理分钟、复算法定截止和逾期状态 | `src/permitdesk/calendar_intervals/business_time.py` `src/permitdesk/calendar_intervals/service.py` `src/permitdesk/correction_suspension/adjudication.py` `src/permitdesk/correction_suspension/service.py` | `tests/test_calendar_intervals.py` `tests/test_correction_suspension.py` |
 | M3 | 审理特征 | 占道范围、法定消耗、材料和辖区负载形成时点特征并隔离迟结案标签 | `src/permitdesk/review_features/snapshot.py` `src/permitdesk/review_features/contracts.py` `src/permitdesk/review_features/service.py` | `tests/test_review_features.py` |
 | M4 | 超期概率 | 逻辑回归处理少数超期，冻结缩放，用独立留出桶保序校准并检查异常工况 | `src/permitdesk/deadline_classifier/classifier.py` `src/permitdesk/deadline_classifier/contracts.py` `src/permitdesk/deadline_classifier/service.py` | `tests/test_deadline_classifier.py` |
 | M5 | 审理编组 | 按应急和法定剩余时间排队，强制辖区、资质、班内时段及大占道双签审 | `src/permitdesk/review_roster/staffing.py` `src/permitdesk/review_roster/contracts.py` `src/permitdesk/review_roster/service.py` | `tests/test_review_roster.py` |
@@ -30,3 +30,6 @@ AI/ML / 传统ML · 市政占道工单逾期预测与许可复核排班
 | TRAP-44 | 未校准置信度排先后 | 把分类分数当真实概率 | 区间保序校准和分布外拦截 | `src/permitdesk/deadline_classifier/classifier.py` | `tests/test_deadline_classifier.py::test_isotonic_calibration_pooling` |
 | TRAP-53 | 混长短工单改变概率 | 依赖当前推断批统计 | 冻结训练归一化 | `src/permitdesk/deadline_classifier/classifier.py` | `tests/test_deadline_classifier.py::test_inference_is_independent_of_batch` |
 | TRAP-54 | 模型或日历变化 | 沿用老签审凭证 | 依赖签名重新生成 | `src/permitdesk/permit_journal/ledger.py` | `tests/test_permit_journal.py::test_source_model_and_calendar_invalidate_receipt` |
+| TRAP-55 | 迟到的补正记录回溯已发布逾期结论 | 直接重算覆盖对外结论 | 逾期结论已发布则冻结，另出影子复算 | `src/permitdesk/correction_suspension/adjudication.py` | `tests/test_correction_suspension.py::test_late_correction_cannot_rewrite_published_overdue_conclusion` |
+| TRAP-56 | 同一工单补齐同批材料重跑 | 逐条累加暂停分钟 | 按签名去重、暂停区间取并集 | `src/permitdesk/correction_suspension/adjudication.py` | `tests/test_correction_suspension.py::test_rerunning_same_batch_does_not_double_count_pause_minutes` |
+| TRAP-57 | 材料不齐或送达修订与受理不符 | 仍计暂停按新截止 | 留在待核，暂停不生效并沿用原截止 | `src/permitdesk/correction_suspension/adjudication.py` | `tests/test_correction_suspension.py::test_incomplete_materials_stay_pending_and_keep_original_due` |

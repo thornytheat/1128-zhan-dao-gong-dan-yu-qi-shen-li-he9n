@@ -5,6 +5,7 @@ from hashlib import sha256
 from dataclasses import asdict
 from .permit_intake.service import intake,material_workload
 from .calendar_intervals.service import clock_records, resolve_clocks
+from .correction_suspension.service import correction_review, correction_records
 from .review_features.service import build_features,feature_check
 from .deadline_classifier.service import classify_cases,explain,walk_forward
 from .review_roster.service import prepare_roster,hearing_records,shift_impact
@@ -22,7 +23,11 @@ def run(capacity: int|None=None)->dict:
     cfg=load("rules_and_rosters.json")
     calendar=load("working_intervals.json")
     cases=intake(load("permit_intake.json"),cfg["road_aliases"],cfg["at"])
-    clocks,outlets=resolve_clocks(cases.active,calendar,cfg["pauses"],cfg["at"],cfg)
+    base_clocks,outlets=resolve_clocks(cases.active,calendar,cfg["pauses"],cfg["at"],cfg)
+    correction=correction_review(cases.active,base_clocks,outlets,cfg["pauses"],
+                                 load("correction_records.json"),load("published_conclusions.json"),
+                                 cfg["required"],cfg["at"])
+    clocks,_=resolve_clocks(cases.active,calendar,correction["effective_pauses"],cfg["at"],cfg)
     old,current,docs=build_features(cases.active,load("historical_decisions.json"),clocks,cfg)
     model,scored=classify_cases(old,current,cfg["model"])
     hearings=prepare_roster(cases.active,clocks,scored,docs,cfg,cap)
@@ -30,7 +35,7 @@ def run(capacity: int|None=None)->dict:
     shift_review=shift_impact(cases.active,clocks,scored,docs,cfg["reviewers"],cap,cfg["at"],hearings,cfg["exercise_absences"])
     receipts=load("closure_register.json")
     followup=review_closures(hearings,clocks,receipts,cfg["audit_at"])
-    mark=sha256(json.dumps([asdict(model),calendar,cfg["reviewers"],cfg["pauses"],shift_review["replay_id"]],sort_keys=True).encode()).hexdigest()
+    mark=sha256(json.dumps([asdict(model),calendar,cfg["reviewers"],correction["effective_pauses"],shift_review["replay_id"]],sort_keys=True).encode()).hexdigest()
     check,detail=review(hearings,scored,receipts,
                         {"audit_at":cfg["audit_at"],"analysis_digest":mark,"capacity":cap})
     docket={row.permit:row for row in cases.active}
@@ -47,16 +52,22 @@ def run(capacity: int|None=None)->dict:
     overdue=sum(clock.overdue for clock in clocks.values())
     history=detail[1:]
     values=[{"label":f"{ix*20}–{(ix+1)*20}%", "value":row["n"]} for ix,row in enumerate(history) if "bucket" in row]
+    correction_metric=correction["counts"]
     return {
         "metrics":{"有效占道申请":len(cases.active),"已过法定时限":overdue,"已安排复核":counts["安排复核"],
-                   "待通知补件":counts["通知补件"]},
+                   "待通知补件":counts["通知补件"],"补正暂停生效":correction_metric.get("暂停生效",0)},
         "columns":{"permit":"许可号","district":"辖区","road":"道路","work":"施工类型","remaining":"剩余法定分钟",
                    "due":"截止分钟","risk":"校准逾期概率","primary":"首审","secondary":"二审","state":"处置","reason":"审理依据"},
         "rows":result,"series":values,
         "stages":[{"title":"许可流转","summary":f"{len(cases.active)} 份使用有效修订，保留冲突及撤回记录",
                    "records":[*cases.log,*material_workload(cases)]},
-                  {"title":"日历折算","summary":f"工作时钟映射 {len(outlets)} 个街区，标注假期及补正暂停",
-                   "records":clock_records(cases.active,clocks,outlets,cfg["pauses"],cfg["at"])},
+                  {"title":"日历折算","summary":f"工作时钟映射 {len(outlets)} 个街区，裁决 {len(correction['decisions'])} 张补正证据后复算法定截止",
+                   "records":[{"record":"补正暂停汇总",**correction["counts"],
+                               "复算工单":len(correction["permits"]),
+                               "逾期改写":sum(row["overdue_changed"] for row in correction["permits"]),
+                               "已发布冻结":sum(row["frozen"] for row in correction["permits"])},
+                              *correction_records(correction),
+                              *clock_records(cases.active,clocks,outlets,correction["effective_pauses"],cfg["at"])]},
                   {"title":"审理特征","summary":f"历史训练 {len(old.history)} 宗，留出 {len(old.calibration)} 宗",
                    "records":feature_check(current,docs)},
                   {"title":"超期概率","summary":f"模型 {model.policy.key}，保序校准 {len(model.buckets)} 段及按时点滚动复验",

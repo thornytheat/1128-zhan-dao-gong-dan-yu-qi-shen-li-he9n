@@ -1,0 +1,13 @@
+[
+  {"permit": "SC-206", "notice_issued": 7800, "notice_deadline": 7900, "delivered": 7860, "materials": ["恢复承诺书"], "intake_version": 1, "recorded": 8050},
+  {"permit": "SC-215", "notice_issued": 7750, "notice_deadline": 7960, "delivered": 7915, "materials": ["交通疏解图"], "intake_version": 1, "recorded": 8000},
+  {"permit": "SC-215", "notice_issued": 7750, "notice_deadline": 7960, "delivered": 7915, "materials": ["交通疏解图"], "intake_version": 1, "recorded": 8060},
+  {"permit": "SC-209", "notice_issued": 7900, "notice_deadline": 7990, "delivered": 7950, "materials": ["交通疏解图"], "intake_version": 1, "recorded": 8000},
+  {"permit": "SC-222", "notice_issued": 7880, "notice_deadline": 7960, "delivered": 7915, "materials": ["恢复承诺书"], "intake_version": 1, "recorded": 8100},
+  {"permit": "SC-210", "notice_issued": 8030, "notice_deadline": 8080, "delivered": 8060, "materials": ["恢复承诺书"], "intake_version": 1, "recorded": 8070},
+  {"permit": "SC-214", "notice_issued": 7900, "notice_deadline": 7990, "delivered": 7950, "materials": ["恢复承诺书"], "intake_version": 1, "recorded": 8000},
+  {"permit": "SC-218", "notice_issued": 7900, "notice_deadline": 7990, "delivered": 7950, "materials": ["恢复承诺书"], "intake_version": 2, "recorded": 8000},
+  {"permit": "SC-207", "notice_issued": 7900, "notice_deadline": 7990, "delivered": 7950, "materials": ["恢复承诺书"], "intake_version": 1, "recorded": 8200},
+  {"permit": "SC-208", "notice_issued": 7900, "notice_deadline": 7960, "delivered": 7970, "materials": ["恢复承诺书"], "intake_version": 1, "recorded": 8000},
+  {"permit": "SC-999", "notice_issued": 7800, "notice_deadline": 7900, "delivered": 7860, "materials": ["恢复承诺书"], "intake_version": 1, "recorded": 8000}
+]
